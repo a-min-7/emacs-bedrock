@@ -7,3 +7,6 @@
 /projects
 /transient/
 /tree-sitter/
+/emacs-backup/
+/straight/
+/forge-database.sqlite

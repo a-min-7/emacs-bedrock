@@ -103,10 +103,13 @@
   (vertico-mode))
 
 (use-package vertico-directory
+  :straight nil
+  :load-path "straight/build/vertico/extensions"
   :ensure nil
   :after vertico
   :bind (:map vertico-map
               ("M-DEL" . vertico-directory-delete-word)))
+
 
 ;; Marginalia: annotations for minibuffer
 (use-package marginalia
@@ -116,6 +119,11 @@
 
 ;; Corfu: Popup completion-at-point
 (use-package corfu
+  :straight (corfu
+             :files (:defaults "extensions/*")
+             :includes (corfu-popupinfo
+                        corfu-info
+                        corfu-history))
   :ensure t
   :init
   (global-corfu-mode)
@@ -127,6 +135,7 @@
 
 ;; Part of corfu
 (use-package corfu-popupinfo
+  :straight nil
   :after corfu
   :ensure nil
   :hook (corfu-mode . corfu-popupinfo-mode)
@@ -138,6 +147,8 @@
 
 ;; Make corfu popup come up in terminal overlay
 (use-package corfu-terminal
+  :straight t
+  :after corfu
   :if (not (display-graphic-p))
   :ensure t
   :config

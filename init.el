@@ -46,6 +46,39 @@
 ;;
 ;; (with-eval-after-load 'package
 ;;   (add-to-list 'package-archives '("melpa" . "https://melpa.org/packages/") t))
+;; a-min: straight.el
+;; https://jeffkreeftmeijer.com/emacs-straight-use-package/
+;; Solve for Flycheck Issue, https://github.com/radian-software/straight.el?tab=readme-ov-file#integration-with-use-package-1
+(setq straight-fix-flycheck 1)
+(setq straight-repository-branch "develop")
+(setq straight-recipe-repositories
+      '(org-elpa
+        melpa
+        gnu-elpa-mirror
+        nongnu-elpa
+        el-get
+        emacsmirror-mirror))
+;; Install straight.el
+(defvar bootstrap-version)
+(let ((bootstrap-file
+       (expand-file-name "straight/repos/straight.el/bootstrap.el" user-emacs-directory))
+      (bootstrap-version 6))
+  (unless (file-exists-p bootstrap-file)
+    (with-current-buffer
+        (url-retrieve-synchronously
+         "https://raw.githubusercontent.com/radian-software/straight.el/develop/install.el"
+         'silent 'inhibit-cookies)
+      (goto-char (point-max))
+      (eval-print-last-sexp)))
+  (load bootstrap-file nil 'nomessage))
+;; Install use-package
+(straight-use-package 'use-package)
+;; uncomment to use straight.el as default
+;; Configure use-package to use straight.el by default
+(use-package straight
+  :custom
+  (straight-use-package-by-default t))
+;; END
 
 ;; If you want to turn off the welcome screen, uncomment this
 ;(setopt inhibit-splash-screen t)
@@ -212,7 +245,8 @@ If the new path's directories does not exist, create them."
 
 (use-package emacs
   :config
-  (load-theme 'modus-vivendi))          ; for light theme, use modus-operandi
+  ;; (load-theme 'modus-vivendi))          ; for light theme, use modus-operandi
+  (load-theme 'modus-operandi))          ; for light theme, use modus-operandi
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ;;;
@@ -223,12 +257,16 @@ If the new path's directories does not exist, create them."
 ;; Uncomment the (load-file …) lines or copy code from the extras/ elisp files
 ;; as desired
 
+;; a-min specific choices
+;; gtd, ...
+(load-file (expand-file-name "extras/a-min.el" user-emacs-directory))
+
 ;; UI/UX enhancements mostly focused on minibuffer and autocompletion interfaces
 ;; These ones are *strongly* recommended!
-;(load-file (expand-file-name "extras/base.el" user-emacs-directory))
+(load-file (expand-file-name "extras/base.el" user-emacs-directory))
 
 ;; Packages for software development
-;(load-file (expand-file-name "extras/dev.el" user-emacs-directory))
+(load-file (expand-file-name "extras/dev.el" user-emacs-directory))
 
 ;; Vim-bindings in Emacs (evil-mode configuration)
 ;(load-file (expand-file-name "extras/vim-like.el" user-emacs-directory))

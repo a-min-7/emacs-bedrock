@@ -46,10 +46,18 @@
   ;; Auto parenthesis matching
   ((prog-mode . electric-pair-mode)))
 
+;; (use-package project
+;;   :custom
+;;   (when (>= emacs-major-version 30)
+;;     (project-mode-line t)))         ; show project name in modeline
+
 (use-package project
+  :straight (:type built-in)
+  :ensure nil
   :custom
   (when (>= emacs-major-version 30)
     (project-mode-line t)))         ; show project name in modeline
+
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ;;;
@@ -61,6 +69,11 @@
 (use-package magit
   :ensure t
   :bind (("C-x g" . magit-status)))
+
+;; Forge for GitHub/GitLab integration
+(use-package forge
+  :ensure t
+  :after magit)
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ;;;
@@ -93,6 +106,7 @@
 ;;  - https://www.masteringemacs.org/article/seamlessly-merge-multiple-documentation-sources-eldoc
 
 (use-package eglot
+  :straight t
   ;; no :ensure t here because it's built-in
 
   ;; Configure hooks to automatically turn-on eglot for selected modes
