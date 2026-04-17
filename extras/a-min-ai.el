@@ -133,7 +133,7 @@
   "Path to the Claude Code .mcp.json whose servers should feed gptel.")
 
 (defvar a-min/mcp-allowlist
-  '("perplexity-sse" "brave-search" "graphviz" "mempalace" "deepseek")
+  '("perplexity" "brave-search" "graphviz" "mempalace" "deepseek")
   "Subset of MCPs from `a-min/mcp-claude-code-json' to expose to gptel.
 Kept small on purpose — each entry forks a subprocess on startup.
 Edit + `M-x a-min/sync-mcp-from-claude-code' to apply.")
