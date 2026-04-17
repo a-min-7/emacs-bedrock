@@ -253,7 +253,6 @@
 ;; (add-hook 'eww-mode-hook 'pdf-tools-install)
 
 (use-package tex
-  :ensure nil
   :straight nil
   :after auctcex
   ;; a-min, todo, put hook in here! But how?
@@ -428,14 +427,7 @@
 ;; GPG END
 
 ;;; Advanced Pinentry Configuration
-
-;; Install pinentry package (M-x package-install RET pinentry RET)
-;; Or use use-package:
-;; (use-package pinentry
-;;   :ensure t
-;;   :config
-;;   ;; (setq epa-pinentry-mode 'loopback) ;; Use loopback pinentry mode for minibuffer password entry
-;;   (pinentry-start))
+;; Pulled in by straight.el via straight-use-package-by-default.
 (use-package pinentry
   :straight t
   :config

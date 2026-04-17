@@ -13,6 +13,11 @@
 ;;;   M-x treesit-install-language-grammar
 ;;;
 ;;; Before trying to use a treesit mode.
+;;;
+;;; NOTE: This fork uses straight.el exclusively. All installs are handled by
+;;; `straight-use-package-by-default t` set in init.el — :ensure keywords have
+;;; been removed. Built-in packages are declared with :straight (:type built-in)
+;;; so straight.el doesn't try to fetch them from MELPA.
 
 ;;; Contents:
 ;;;
@@ -46,14 +51,8 @@
   ;; Auto parenthesis matching
   ((prog-mode . electric-pair-mode)))
 
-;; (use-package project
-;;   :custom
-;;   (when (>= emacs-major-version 30)
-;;     (project-mode-line t)))         ; show project name in modeline
-
 (use-package project
   :straight (:type built-in)
-  :ensure nil
   :custom
   (when (>= emacs-major-version 30)
     (project-mode-line t)))         ; show project name in modeline
@@ -67,12 +66,10 @@
 
 ;; Magit: best Git client to ever exist
 (use-package magit
-  :ensure t
   :bind (("C-x g" . magit-status)))
 
 ;; Forge for GitHub/GitLab integration
 (use-package forge
-  :ensure t
   :after magit)
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
@@ -82,14 +79,11 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (use-package markdown-mode
-  :ensure t
   :hook ((markdown-mode . visual-line-mode)))
 
-(use-package yaml-mode
-  :ensure t)
+(use-package yaml-mode)
 
-(use-package json-mode
-  :ensure t)
+(use-package json-mode)
 
 ;; Emacs ships with a lot of popular programming language modes. If it's not
 ;; built in, you're almost certain to find a mode for the language you're
@@ -106,8 +100,9 @@
 ;;  - https://www.masteringemacs.org/article/seamlessly-merge-multiple-documentation-sources-eldoc
 
 (use-package eglot
-  :straight t
-  ;; no :ensure t here because it's built-in
+  ;; eglot is built into Emacs 29+. Pin to built-in so straight.el doesn't
+  ;; fetch the ELPA version.
+  :straight (:type built-in)
 
   ;; Configure hooks to automatically turn-on eglot for selected modes
   ; :hook
@@ -131,7 +126,6 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (use-package tempel
-  :ensure t
   ;; By default, tempel looks at the file "templates" in
   ;; user-emacs-directory, but you can customize that with the
   ;; tempel-path variable:

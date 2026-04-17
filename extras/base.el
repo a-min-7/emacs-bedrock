@@ -14,6 +14,10 @@
 ;;; In particular, many users may find `consult-line' to be more useful to them
 ;;; than isearch, so binding this to `C-s' might make sense. This is left to the
 ;;; user to configure, however, as isearch and consult-line are not equivalent.
+;;;
+;;; NOTE: This fork uses straight.el exclusively. All installs are handled by
+;;; `straight-use-package-by-default t` set in init.el — :ensure keywords have
+;;; been removed to avoid implying package.el semantics.
 
 ;;; Contents:
 ;;;
@@ -29,7 +33,6 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (use-package avy
-  :ensure t
   :demand t
   :bind (("C-c j" . avy-goto-line)
          ("s-j"   . avy-goto-char-timer)))
@@ -42,7 +45,6 @@
 
 ;; Consult: Misc. enhanced commands
 (use-package consult
-  :ensure t
   :bind (
          ;; Drop-in replacements
          ("C-x b" . consult-buffer)     ; orig. switch-to-buffer
@@ -64,13 +66,11 @@
   ;; Narrowing lets you restrict results to certain groups of candidates
   (setq consult-narrow-key "<"))
 
-(use-package embark-consult
-  :ensure t)
+(use-package embark-consult)
 
 ;; Embark: supercharged context-dependent menu; kinda like a
 ;; super-charged right-click.
 (use-package embark
-  :ensure t
   :demand t
   :after (avy embark-consult)
   :bind (("C-c a" . embark-act))        ; bind this to an easy key to hit
@@ -97,7 +97,6 @@
 
 ;; Vertico: better vertical completion for minibuffer commands
 (use-package vertico
-  :ensure t
   :init
   ;; You'll want to make sure that e.g. fido-mode isn't enabled
   (vertico-mode))
@@ -105,7 +104,6 @@
 (use-package vertico-directory
   :straight nil
   :load-path "straight/build/vertico/extensions"
-  :ensure nil
   :after vertico
   :bind (:map vertico-map
               ("M-DEL" . vertico-directory-delete-word)))
@@ -113,7 +111,6 @@
 
 ;; Marginalia: annotations for minibuffer
 (use-package marginalia
-  :ensure t
   :config
   (marginalia-mode))
 
@@ -124,7 +121,6 @@
              :includes (corfu-popupinfo
                         corfu-info
                         corfu-history))
-  :ensure t
   :init
   (global-corfu-mode)
   :bind
@@ -137,7 +133,6 @@
 (use-package corfu-popupinfo
   :straight nil
   :after corfu
-  :ensure nil
   :hook (corfu-mode . corfu-popupinfo-mode)
   :custom
   (corfu-popupinfo-delay '(0.25 . 0.1))
@@ -150,14 +145,12 @@
   :straight t
   :after corfu
   :if (not (display-graphic-p))
-  :ensure t
   :config
   (corfu-terminal-mode))
 
 ;; Fancy completion-at-point functions; there's too much in the cape package to
 ;; configure here; dive in when you're comfortable!
 (use-package cape
-  :ensure t
   :init
   (add-to-list 'completion-at-point-functions #'cape-dabbrev)
   (add-to-list 'completion-at-point-functions #'cape-file))
@@ -165,12 +158,12 @@
 ;; Pretty icons for corfu
 (use-package kind-icon
   :if (display-graphic-p)
-  :ensure t
   :after corfu
   :config
   (add-to-list 'corfu-margin-formatters #'kind-icon-margin-formatter))
 
 (use-package eshell
+  :straight (:type built-in)
   :init
   (defun bedrock/setup-eshell ()
     ;; Something funny is going on with how Eshell sets up its keymaps; this is
@@ -180,7 +173,6 @@
 
 ;; Eat: Emulate A Terminal
 (use-package eat
-  :ensure t
   :custom
   (eat-term-name "xterm")
   :config
@@ -189,7 +181,6 @@
 
 ;; Orderless: powerful completion style
 (use-package orderless
-  :ensure t
   :config
   (setq completion-styles '(orderless)))
 
@@ -201,6 +192,5 @@
 
 ;; Modify search results en masse
 (use-package wgrep
-  :ensure t
   :config
   (setq wgrep-auto-save-buffer t))
