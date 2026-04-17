@@ -7,3 +7,19 @@
 /projects
 /transient/
 /tree-sitter/
+/emacs-backup/
+/straight/
+/forge-database.sqlite
+
+# macOS noise
+.DS_Store
+
+# Emacs working-file noise
+*.bak
+*.bak~
+*.bak.bak~
+.org-id-locations
+tramp/
+
+# Customize interface writes land here (never committed)
+custom.el
