@@ -53,3 +53,12 @@
 (setenv "LIBRARY_PATH"
         (concat "/opt/homebrew/lib/gcc/15:"
                 (or (getenv "LIBRARY_PATH") "")))
+
+;; a-min: expose ~/bin (expert, stan-language-server) and ~/.cargo/bin
+;; (rust-analyzer) to Emacs so eglot finds LSP servers regardless of
+;; the launching shell's PATH (e.g. launched from Finder).
+(dolist (dir (list (expand-file-name "~/bin")
+                   (expand-file-name "~/.cargo/bin")))
+  (when (file-directory-p dir)
+    (setenv "PATH" (concat dir ":" (getenv "PATH")))
+    (add-to-list 'exec-path dir)))
