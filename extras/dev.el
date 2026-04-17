@@ -101,6 +101,11 @@
          ("\\.exs\\'"  . elixir-ts-mode)
          ("\\.heex\\'" . heex-ts-mode)))
 
+;; Swift — swift-mode via straight. sourcekit-lsp ships with Xcode /
+;; Command Line Tools (/usr/bin/sourcekit-lsp) — no extra install needed.
+(use-package swift-mode
+  :mode "\\.swift\\'")
+
 ;; Emacs ships with a lot of popular programming language modes. If it's not
 ;; built in, you're almost certain to find a mode for the language you're
 ;; looking for with a quick Internet search.
@@ -129,7 +134,8 @@
          (markdown-mode      . eglot-ensure)
          (rust-ts-mode       . eglot-ensure)
          (scala-mode         . eglot-ensure)
-         (elixir-ts-mode     . eglot-ensure))
+         (elixir-ts-mode     . eglot-ensure)
+         (swift-mode         . eglot-ensure))
   :bind (("C-c l s" . eglot)
          ("C-c l q" . eglot-shutdown)
          ("C-c l r" . eglot-rename)
