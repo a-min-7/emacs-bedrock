@@ -8,12 +8,16 @@
   ;; Default model set here; default backend is pinned below after
   ;; the DeepSeek backend is defined (deepseek-chat: cheap, fast,
   ;; tool-capable; reasoner reserved for the deepseek-reason preset).
+  ;;
+  ;; All keys come from ~/.authinfo.gpg via auth-source. Each backend
+  ;; uses its own :host to look up `machine <host> login apikey`.
+  ;; gptel-api-key is the fallback for the built-in ChatGPT backend.
   (setq gptel-model 'deepseek-chat
         gptel-default-mode 'org-mode
         gptel-use-curl t
         gptel-use-tools t
         gptel-confirm-tool-calls 'always
-        gptel-api-key-from-auth-source t)
+        gptel-api-key #'gptel-api-key-from-auth-source)
 
   ;; ============================================
   ;; BACKEND DEFINITIONS
@@ -22,14 +26,14 @@
   ;; Anthropic (Claude)
   (gptel-make-anthropic "Claude"
     :stream t
-    :key gptel-api-key-from-auth-source)
+    :key #'gptel-api-key-from-auth-source)
 
   ;; Groq (fast inference)
   (gptel-make-openai "Groq"
     :host "api.groq.com"
     :endpoint "/openai/v1/chat/completions"
     :stream t
-    :key gptel-api-key-from-auth-source
+    :key #'gptel-api-key-from-auth-source
     :models '(llama-3.3-70b-versatile
               llama-3.1-8b-instant
               deepseek-r1-distill-llama-70b))
@@ -37,12 +41,12 @@
   ;; DeepSeek
   (gptel-make-deepseek "DeepSeek"
     :stream t
-    :key gptel-api-key-from-auth-source)
+    :key #'gptel-api-key-from-auth-source)
 
   ;; Perplexity (web search capable)
   (gptel-make-perplexity "Perplexity"
     :stream t
-    :key gptel-api-key-from-auth-source)
+    :key #'gptel-api-key-from-auth-source)
 
   ;; Pin DeepSeek as the default backend now that it's defined.
   (setq gptel-backend (gptel-get-backend "DeepSeek"))
