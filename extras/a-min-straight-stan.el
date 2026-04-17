@@ -13,7 +13,18 @@
   ;;
   :config
   ;; The officially recommended offset is 2.
-  (setq stan-indentation-offset 2))
+  (setq stan-indentation-offset 2)
+
+  ;; Stan LSP (stan-language-server by tomatitito, released Oct 2025).
+  ;; Install:
+  ;;   gh release download --repo tomatitito/stan-language-server \
+  ;;     --pattern '*darwin-arm64*' -O ~/bin/stan-language-server
+  ;;   chmod +x ~/bin/stan-language-server
+  ;; Experimental — the LSP is new; if flaky, disable the add-hook below.
+  (with-eval-after-load 'eglot
+    (add-to-list 'eglot-server-programs
+                 '(stan-mode . ("stan-language-server" "--stdio"))))
+  (add-hook 'stan-mode-hook #'eglot-ensure))
 
 ;;; company-stan.el
 (use-package company-stan

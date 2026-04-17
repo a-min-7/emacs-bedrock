@@ -51,7 +51,14 @@
   ;; Handle history
   (with-eval-after-load 'comint
     (define-key comint-mode-map [C-up] 'comint-previous-matching-input-from-input)
-    (define-key comint-mode-map [C-down] 'comint-next-matching-input-from-input)))
+    (define-key comint-mode-map [C-down] 'comint-next-matching-input-from-input))
+
+  ;; R LSP via the `languageserver' R package.
+  ;; Install: R -e 'install.packages("languageserver")'
+  (with-eval-after-load 'eglot
+    (add-to-list 'eglot-server-programs
+                 '(ess-r-mode . ("R" "--slave" "-e" "languageserver::run()"))))
+  (add-hook 'ess-r-mode-hook #'eglot-ensure))
 
 
 ;; alernative proposed by gemini

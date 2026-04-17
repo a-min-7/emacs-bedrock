@@ -85,6 +85,22 @@
 
 (use-package json-mode)
 
+;; Rust — rust-ts-mode is built into Emacs 29+.
+(use-package rust-ts-mode
+  :straight (:type built-in)
+  :mode "\\.rs\\'")
+
+;; Scala — scala-mode from NonGNU ELPA.
+(use-package scala-mode
+  :mode "\\.\\(scala\\|sbt\\)\\'")
+
+;; Elixir — elixir-ts-mode is built into Emacs 30+.
+(use-package elixir-ts-mode
+  :straight (:type built-in)
+  :mode (("\\.ex\\'"   . elixir-ts-mode)
+         ("\\.exs\\'"  . elixir-ts-mode)
+         ("\\.heex\\'" . heex-ts-mode)))
+
 ;; Emacs ships with a lot of popular programming language modes. If it's not
 ;; built in, you're almost certain to find a mode for the language you're
 ;; looking for with a quick Internet search.
@@ -103,21 +119,32 @@
   ;; eglot is built into Emacs 29+. Pin to built-in so straight.el doesn't
   ;; fetch the ELPA version.
   :straight (:type built-in)
-
-  ;; Configure hooks to automatically turn-on eglot for selected modes
-  ; :hook
-  ; (((python-mode ruby-mode elixir-mode) . eglot-ensure))
-
+  :hook ((python-ts-mode     . eglot-ensure)
+         (yaml-ts-mode       . eglot-ensure)
+         (json-ts-mode       . eglot-ensure)
+         (css-ts-mode        . eglot-ensure)
+         (bash-ts-mode       . eglot-ensure)
+         (typescript-ts-mode . eglot-ensure)
+         (js-ts-mode         . eglot-ensure)
+         (markdown-mode      . eglot-ensure)
+         (rust-ts-mode       . eglot-ensure)
+         (scala-mode         . eglot-ensure)
+         (elixir-ts-mode     . eglot-ensure))
+  :bind (("C-c l s" . eglot)
+         ("C-c l q" . eglot-shutdown)
+         ("C-c l r" . eglot-rename)
+         ("C-c l a" . eglot-code-actions)
+         ("C-c l f" . eglot-format-buffer))
   :custom
   (eglot-send-changes-idle-time 0.1)
-  (eglot-extend-to-xref t)              ; activate Eglot in referenced non-project files
-
+  (eglot-extend-to-xref t)              ; activate eglot in referenced non-project files
+  (eglot-autoshutdown t)                ; shut down server when last buffer closes
   :config
-  (fset #'jsonrpc--log-event #'ignore)  ; massive perf boost---don't log every event
-  ;; Sometimes you need to tell Eglot where to find the language server
-  ; (add-to-list 'eglot-server-programs
-  ;              '(haskell-mode . ("haskell-language-server-wrapper" "--lsp")))
-  )
+  (fset #'jsonrpc--log-event #'ignore)  ; massive perf boost — don't log every event
+  ;; Elixir: `expert' (ElixirLS + Lexical + Next LS merged, Aug 2025).
+  ;; Install: gh release download --repo elixir-lang/expert --pattern 'expert_darwin_arm64'
+  (add-to-list 'eglot-server-programs
+               '((elixir-ts-mode elixir-mode heex-ts-mode) . ("expert" "--stdio"))))
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ;;;

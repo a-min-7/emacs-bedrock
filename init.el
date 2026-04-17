@@ -267,6 +267,9 @@ If the new path's directories does not exist, create them."
 ;; a-min: ESS (Emacs Speaks Statistics)
 (load-file (expand-file-name "extras/a-min-ess-v2.el" user-emacs-directory))
 
+;; a-min: SWI-Prolog via sweeprolog (not LSP-based by design)
+(load-file (expand-file-name "extras/a-min-prolog.el" user-emacs-directory))
+
 ;; UI/UX enhancements mostly focused on minibuffer and autocompletion interfaces
 ;; These ones are *strongly* recommended!
 (load-file (expand-file-name "extras/base.el" user-emacs-directory))
