@@ -180,19 +180,21 @@ SSE (url) MCPs. PATH overrides `a-min/mcp-claude-code-json'."
   :after gptel
   :config
   (require 'mcp-hub)
-
   ;; Sync from Claude Code's .mcp.json — single source of truth.
-  (a-min/sync-mcp-from-claude-code)
+  (a-min/sync-mcp-from-claude-code))
 
-  ;; Start whichever servers survived the allowlist filter.
-  (add-hook 'after-init-hook #'mcp-hub-start-all-server))
-
-;; gptel-mcp integration for easier tool management
+;; gptel-mcp bridges mcp.el's servers into gptel-tools so they appear
+;; in M-x gptel-tools and can be selected per-session.
 (use-package gptel-mcp
   :straight (gptel-mcp :host github :repo "lizqwerscott/gptel-mcp.el")
   :after (gptel mcp)
   :bind (:map gptel-mode-map
-              ("C-c m" . gptel-mcp-dispatch)))
+              ("C-c m" . gptel-mcp-dispatch))
+  :config
+  ;; Start all allowlisted MCP servers AND register their tools as
+  ;; gptel-tools. Without this only the locally-defined gptel-tools
+  ;; (read_buffer, create_file, etc.) show up in the tool picker.
+  (add-hook 'after-init-hook #'gptel-mcp-start-all-server-and-register))
 
 
 (defvar my/gptel-presets
