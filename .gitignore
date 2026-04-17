@@ -19,6 +19,7 @@
 *.bak~
 *.bak.bak~
 .org-id-locations
+tramp
 tramp/
 
 # Customize interface writes land here (never committed)
