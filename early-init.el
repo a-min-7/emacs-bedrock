@@ -15,6 +15,10 @@
 ;;;
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
+;; a-min, because of straight.el
+;; Disable package.el in favor of straight.el
+(setq package-enable-at-startup nil)
+
 ;; Startup speed, annoyance suppression
 (setq bedrock--initial-gc-threshold gc-cons-threshold)
 (setq gc-cons-threshold 10000000)
@@ -40,3 +44,12 @@
                             (foreground-color . "#ffffff")
                             (ns-appearance . dark)
                             (ns-transparent-titlebar . t)))
+
+;; a-min: pin Homebrew gcc-15 for libgccjit (native-compilation on macOS)
+(let ((gcc-path "/opt/homebrew/bin"))
+  (setenv "PATH" (concat gcc-path ":" (getenv "PATH")))
+  (push gcc-path exec-path))
+(setq native-comp-driver-path "/opt/homebrew/bin/gcc-15")
+(setenv "LIBRARY_PATH"
+        (concat "/opt/homebrew/lib/gcc/15:"
+                (or (getenv "LIBRARY_PATH") "")))
