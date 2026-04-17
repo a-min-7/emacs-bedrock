@@ -42,15 +42,17 @@
     :stream t
     :key gptel-api-key-from-auth-source)
 
-  ;; Local MLX via vllm-mlx on wangfu. Pointed at the Qwen72B instance (8081);
-  ;; switch :host to Wangfu.local:8082 for Gemma-4-31B, :8083 for gemma-4-e4b.
-  (gptel-make-openai "MLX-wangfu"
-    :host "Wangfu.local:8081"
-    :protocol "http"
-    :endpoint "/v1/chat/completions"
-    :stream t
-    :key "none"
-    :models '(qwen72b gemma-4-31b gemma-4-e4b))
+  ;; Local MLX template. Disabled by default: wangfu runs Diego on Gemma-4-31B
+  ;; (:8082) and Qwen72B is offloaded; e4b on :8083 was also unloaded (R22).
+  ;; Sharing :8082 with Diego risks KV-cache contention + OOM (R23). Uncomment
+  ;; and point at a dedicated MLX instance if one becomes available.
+  ;; (gptel-make-openai "MLX-wangfu"
+  ;;   :host "Wangfu.local:8083"
+  ;;   :protocol "http"
+  ;;   :endpoint "/v1/chat/completions"
+  ;;   :stream t
+  ;;   :key "none"
+  ;;   :models '(gemma-4-e4b gemma-4-31b))
 
   ;; Ollama backend kept as template; uncomment + edit if you start Ollama locally.
   ;; (gptel-make-ollama "Ollama"
@@ -145,14 +147,14 @@
 
 
 (defvar my/gptel-presets
-  '(("gpt4-coding" "gpt-4o" "ChatGPT"
-     "You are an expert programmer. Provide concise, working code.")
-    ("claude-analysis" "claude-sonnet-4-6" "Claude"
+  '(("haiku-quick" "claude-haiku-4-5" "Claude"
+     "You are concise. One paragraph max.")
+    ("sonnet-analysis" "claude-sonnet-4-6" "Claude"
      "You are a thorough analyst. Provide detailed analysis and insights.")
     ("groq-speed" "llama-3.3-70b-versatile" "Groq"
      "You are helpful and concise. Prioritize speed and clarity.")
-    ("mlx-local" "qwen72b" "MLX-wangfu"
-     "You are a helpful local assistant running on wangfu. Keep responses concise."))
+    ("deepseek-reason" "deepseek-reasoner" "DeepSeek"
+     "Think step by step. Show your reasoning."))
   "Preset combinations of model, backend, and system prompt.")
 
 (defun my/gptel-switch-preset (preset)
