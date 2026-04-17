@@ -128,23 +128,63 @@
         :category "system"))))
 
 
+(defvar a-min/mcp-claude-code-json
+  (expand-file-name "~/Projects/personal-assistant/.mcp.json")
+  "Path to the Claude Code .mcp.json whose servers should feed gptel.")
+
+(defvar a-min/mcp-allowlist
+  '("perplexity-sse" "brave-search" "graphviz" "mempalace" "deepseek")
+  "Subset of MCPs from `a-min/mcp-claude-code-json' to expose to gptel.
+Kept small on purpose — each entry forks a subprocess on startup.
+Edit + `M-x a-min/sync-mcp-from-claude-code' to apply.")
+
+(defun a-min/sync-mcp-from-claude-code (&optional path)
+  "Populate `mcp-hub-servers' from Claude Code's .mcp.json.
+Filters by `a-min/mcp-allowlist'. Supports stdio (command+args) and
+SSE (url) MCPs. PATH overrides `a-min/mcp-claude-code-json'."
+  (interactive)
+  (let* ((file (or path a-min/mcp-claude-code-json)))
+    (if (not (file-readable-p file))
+        (message "a-min: MCP sync skipped — %s not readable" file)
+      (let* ((json     (json-read-file file))
+             (all      (alist-get 'mcpServers json))
+             (filtered (seq-filter
+                        (lambda (e)
+                          (member (symbol-name (car e)) a-min/mcp-allowlist))
+                        all)))
+        (setq mcp-hub-servers
+              (mapcar
+               (lambda (entry)
+                 (let* ((name (symbol-name (car entry)))
+                        (cfg  (cdr entry))
+                        (type (alist-get 'type cfg))
+                        (url  (alist-get 'url cfg))
+                        (cmd  (alist-get 'command cfg))
+                        (args (append (alist-get 'args cfg) nil))
+                        (env  (alist-get 'env cfg)))
+                   (cons name
+                         (cond
+                          ((or (equal type "sse") url)
+                           (list :url url))
+                          (cmd
+                           (append (list :command cmd :args args)
+                                   (when env (list :env env))))
+                          (t (error "a-min: unsupported MCP entry %s" name))))))
+               filtered))
+        (message "gptel MCPs synced (%d): %s"
+                 (length mcp-hub-servers)
+                 (mapconcat #'car mcp-hub-servers ", "))))))
+
 (use-package mcp
   :straight (mcp :host github :repo "lizqwerscott/mcp.el")
   :after gptel
   :config
   (require 'mcp-hub)
 
-  ;; Configure MCP servers. Backtick + unquote so ,(getenv "HOME") evaluates.
-  (setq mcp-hub-servers
-    `(("fetch"              . (:command "uvx" :args ("mcp-server-fetch")))
-      ("duckduckgo"         . (:command "uvx" :args ("duckduckgo-mcp-server")))
-      ("filesystem"         . (:command "npx"
-                              :args ("-y" "@modelcontextprotocol/server-filesystem"
-                                     ,(getenv "HOME"))))
-      ("sequential-thinking" . (:command "npx"
-                                :args ("-y" "@modelcontextprotocol/server-sequential-thinking")))))
+  ;; Sync from Claude Code's .mcp.json — single source of truth.
+  (a-min/sync-mcp-from-claude-code)
 
-  ;; Start servers on startup
+  ;; Start whichever servers survived the allowlist filter.
   (add-hook 'after-init-hook #'mcp-hub-start-all-server))
 
 ;; gptel-mcp integration for easier tool management
