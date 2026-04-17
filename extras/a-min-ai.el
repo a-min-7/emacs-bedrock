@@ -5,8 +5,10 @@
 
 (use-package gptel
   :config
-  ;; Default backend settings
-  (setq gptel-model 'gpt-4o-mini
+  ;; Default model set here; default backend is pinned below after
+  ;; the DeepSeek backend is defined (deepseek-chat: cheap, fast,
+  ;; tool-capable; reasoner reserved for the deepseek-reason preset).
+  (setq gptel-model 'deepseek-chat
         gptel-default-mode 'org-mode
         gptel-use-curl t
         gptel-use-tools t
@@ -41,6 +43,9 @@
   (gptel-make-perplexity "Perplexity"
     :stream t
     :key gptel-api-key-from-auth-source)
+
+  ;; Pin DeepSeek as the default backend now that it's defined.
+  (setq gptel-backend (gptel-get-backend "DeepSeek"))
 
   ;; Local MLX template. Disabled by default: wangfu runs Diego on Gemma-4-31B
   ;; (:8082) and Qwen72B is offloaded; e4b on :8083 was also unloaded (R22).
