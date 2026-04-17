@@ -1,3 +1,8 @@
+;;; a-min-ai.el --- gptel + MCP client -*- lexical-binding: t -*-
+;;;
+;;; LLM chat and in-buffer assistant via gptel, with MCP tool integration.
+;;; Keys come from ~/.authinfo.gpg via auth-source.
+
 (use-package gptel
   :config
   ;; Default backend settings
@@ -7,48 +12,56 @@
         gptel-use-tools t
         gptel-confirm-tool-calls 'always
         gptel-api-key-from-auth-source t)
-  
+
   ;; ============================================
   ;; BACKEND DEFINITIONS
   ;; ============================================
-  
+
   ;; Anthropic (Claude)
   (gptel-make-anthropic "Claude"
     :stream t
     :key gptel-api-key-from-auth-source)
-  
+
   ;; Groq (fast inference)
   (gptel-make-openai "Groq"
     :host "api.groq.com"
     :endpoint "/openai/v1/chat/completions"
     :stream t
     :key gptel-api-key-from-auth-source
-    :models '(llama-3.1-70b-versatile
+    :models '(llama-3.3-70b-versatile
               llama-3.1-8b-instant
-              mixtral-8x7b-32768))
-  
-  ;; Ollama (local models)
-  (gptel-make-ollama "Ollama"
-    :host "localhost:11434"
-    :stream t
-    :models '(mistral:latest neural-chat:latest))
-  ;; https://ollama.com/library/mistral:latest
-  ;; https://ollama.com/library/neural-chat:latest
-  
+              deepseek-r1-distill-llama-70b))
+
   ;; DeepSeek
   (gptel-make-deepseek "DeepSeek"
     :stream t
     :key gptel-api-key-from-auth-source)
-  
+
   ;; Perplexity (web search capable)
   (gptel-make-perplexity "Perplexity"
     :stream t
     :key gptel-api-key-from-auth-source)
-  
+
+  ;; Local MLX via vllm-mlx on wangfu. Pointed at the Qwen72B instance (8081);
+  ;; switch :host to Wangfu.local:8082 for Gemma-4-31B, :8083 for gemma-4-e4b.
+  (gptel-make-openai "MLX-wangfu"
+    :host "Wangfu.local:8081"
+    :protocol "http"
+    :endpoint "/v1/chat/completions"
+    :stream t
+    :key "none"
+    :models '(qwen72b gemma-4-31b gemma-4-e4b))
+
+  ;; Ollama backend kept as template; uncomment + edit if you start Ollama locally.
+  ;; (gptel-make-ollama "Ollama"
+  ;;   :host "localhost:11434"
+  ;;   :stream t
+  ;;   :models '(mistral:latest neural-chat:latest))
+
   ;; ============================================
   ;; TOOL DEFINITIONS (Agentic Capabilities)
   ;; ============================================
-  
+
   (setq gptel-tools
     (list
       ;; Read buffer contents
@@ -62,7 +75,7 @@
                      :type string
                      :description "The buffer name"))
         :category "emacs")
-      
+
       ;; Create files
       (gptel-make-tool
         :name "create_file"
@@ -80,7 +93,7 @@
                    '(:name "content" :type string
                      :description "File content"))
         :category "filesystem")
-      
+
       ;; List directory contents
       (gptel-make-tool
         :name "list_directory"
@@ -92,7 +105,7 @@
         :args (list '(:name "path" :type string
                      :description "Directory path"))
         :category "filesystem")
-      
+
       ;; Execute shell commands (use cautiously!)
       (gptel-make-tool
         :name "shell_command"
@@ -105,39 +118,41 @@
 
 
 (use-package mcp
+  :straight (mcp :host github :repo "lizqwerscott/mcp.el")
   :after gptel
   :config
   (require 'mcp-hub)
-  
-  ;; Configure MCP servers
+
+  ;; Configure MCP servers. Backtick + unquote so ,(getenv "HOME") evaluates.
   (setq mcp-hub-servers
-    '(("fetch" . (:command "uvx" :args ("mcp-server-fetch")))
-      ("duckduckgo" . (:command "uvx" :args ("duckduckgo-mcp-server")))
-      ("filesystem" . (:command "npx" 
-                      :args ("-y" "@modelcontextprotocol/server-filesystem"
-                             ,(getenv "HOME"))))
+    `(("fetch"              . (:command "uvx" :args ("mcp-server-fetch")))
+      ("duckduckgo"         . (:command "uvx" :args ("duckduckgo-mcp-server")))
+      ("filesystem"         . (:command "npx"
+                              :args ("-y" "@modelcontextprotocol/server-filesystem"
+                                     ,(getenv "HOME"))))
       ("sequential-thinking" . (:command "npx"
-                               :args ("-y" "@modelcontextprotocol/server-sequential-thinking")))))
-  
+                                :args ("-y" "@modelcontextprotocol/server-sequential-thinking")))))
+
   ;; Start servers on startup
   (add-hook 'after-init-hook #'mcp-hub-start-all-server))
 
-;; Optional: gptel-mcp integration for easier tool management
+;; gptel-mcp integration for easier tool management
 (use-package gptel-mcp
+  :straight (gptel-mcp :host github :repo "lizqwerscott/gptel-mcp.el")
   :after (gptel mcp)
   :bind (:map gptel-mode-map
               ("C-c m" . gptel-mcp-dispatch)))
 
 
 (defvar my/gptel-presets
-  '(("gpt4-coding" "gpt-4o" "ChatGPT" 
+  '(("gpt4-coding" "gpt-4o" "ChatGPT"
      "You are an expert programmer. Provide concise, working code.")
-    ("claude-analysis" "claude-3-sonnet-20240229" "Claude"
+    ("claude-analysis" "claude-sonnet-4-6" "Claude"
      "You are a thorough analyst. Provide detailed analysis and insights.")
-    ("groq-speed" "mixtral-8x7b-32768" "Groq"
+    ("groq-speed" "llama-3.3-70b-versatile" "Groq"
      "You are helpful and concise. Prioritize speed and clarity.")
-    ("local-model" "mistral:latest" "Ollama"
-     "You are a helpful local assistant."))
+    ("mlx-local" "qwen72b" "MLX-wangfu"
+     "You are a helpful local assistant running on wangfu. Keep responses concise."))
   "Preset combinations of model, backend, and system prompt.")
 
 (defun my/gptel-switch-preset (preset)
