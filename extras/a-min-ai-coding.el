@@ -90,5 +90,66 @@
   (plist-put minuet-openai-compatible-options :api-key
              (lambda () (a-min/authinfo-apikey "api.deepseek.com"))))
 
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;
+;;;   4. pa — Claude Code REPL in eat (Emacs mirror of the shell `pa' function)
+;;;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+(defvar a-min/pa-script
+  (expand-file-name "~/Projects/personal-assistant/scripts/session-start.sh")
+  "Path to the personal-assistant session-start script that pa() invokes.")
+
+(defvar a-min/pa-local-base-url "http://100.111.86.53:8088"
+  "Wangfu proxy endpoint for Claude Code local mode.")
+
+(defvar a-min/pa-local-models
+  '(("gemma-e4b"    . "gemma-4-e4b-it-4bit, port 8083, default, fast, 128K context")
+    ("gemma-4-31b"  . "gemma-4-31b-it-4bit, port 8091, large; competes with Diego")
+    ("qwen-72b"     . "Qwen2.5-72B-Instruct-4bit, port 8081, AVOID — OOM ~20K tokens"))
+  "Local wangfu MLX models and their caveats (mirrors `pa --help').")
+
+(defun a-min/pa (&optional arg)
+  "Launch Claude Code in an `eat' terminal, mirroring the shell `pa' command.
+
+Invokes ~/Projects/personal-assistant/scripts/session-start.sh which
+git-pulls origin/main, diffs shared sections across claude.md /
+gemini.md / agents.md, and then launches Claude Code.
+
+With no prefix arg: cloud mode (Anthropic API, default).
+With C-u: interactive — prompts for mode (cloud|local) and, if local,
+the MLX model. Local mode routes through wangfu:8088 via
+ANTHROPIC_BASE_URL so no data leaves the house.
+
+Notes:
+  - Local mode requires wangfu reachable via Tailscale (100.111.86.53).
+  - gemma-4-31b competes with Diego for the same single-threaded MLX
+    server; Diego's Telegram responses will queue behind yours.
+  - Claude Code's /model selector does NOT switch local models;
+    exit the eat buffer and relaunch to change model."
+  (interactive "P")
+  (let* ((mode  (if arg
+                    (completing-read "pa mode: " '("cloud" "local") nil t)
+                  "cloud"))
+         (model (when (and arg (equal mode "local"))
+                  (completing-read "Local model: "
+                                   (mapcar #'car a-min/pa-local-models)
+                                   nil t nil nil "gemma-e4b")))
+         (default-directory (file-name-directory a-min/pa-script))
+         (process-environment
+          (if (equal mode "local")
+              (append (list (format "ANTHROPIC_BASE_URL=%s" a-min/pa-local-base-url)
+                            "ANTHROPIC_API_KEY=local"
+                            (format "ANTHROPIC_MODEL=%s" (or model "gemma-e4b")))
+                      process-environment)
+            process-environment))
+         (buf-name (format "*pa: %s%s*" mode (if model (concat " " model) ""))))
+    (switch-to-buffer (eat-make buf-name a-min/pa-script))
+    (message "pa → %s%s (buffer %s)"
+             mode (if model (format " / %s" model) "") buf-name)))
+
+;; Keybinding under the AI namespace: "p" = pa
+(keymap-set global-map "C-c i p" #'a-min/pa)
+
 (provide 'a-min-ai-coding)
 ;;; a-min-ai-coding.el ends here
