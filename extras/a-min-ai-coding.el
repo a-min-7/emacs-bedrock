@@ -151,5 +151,10 @@ Notes:
 ;; Keybinding under the AI namespace: "p" = pa
 (keymap-set global-map "C-c i p" #'a-min/pa)
 
+;; Let C-v reach Claude Code in eat buffers so its native image paste
+;; (macOS clipboard → base64) works without toggling to char mode.
+(with-eval-after-load 'eat
+  (keymap-set eat-semi-char-mode-map "C-v" #'eat-self-input))
+
 (provide 'a-min-ai-coding)
 ;;; a-min-ai-coding.el ends here
