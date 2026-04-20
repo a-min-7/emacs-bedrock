@@ -137,12 +137,16 @@ Notes:
                                    nil t nil nil "gemma-e4b")))
          (default-directory (file-name-directory a-min/pa-script))
          (process-environment
-          (if (equal mode "local")
-              (append (list (format "ANTHROPIC_BASE_URL=%s" a-min/pa-local-base-url)
-                            "ANTHROPIC_API_KEY=local"
-                            (format "ANTHROPIC_MODEL=%s" (or model "gemma-e4b")))
-                      process-environment)
-            process-environment))
+          (append
+           ;; Flicker-free alt-screen + virtualized scrollback (Claude Code v2.1.89+).
+           ;; Pairs with the eat-mode-hook latency/scrollback settings below.
+           (list "CLAUDE_CODE_NO_FLICKER=1")
+           (if (equal mode "local")
+               (list (format "ANTHROPIC_BASE_URL=%s" a-min/pa-local-base-url)
+                     "ANTHROPIC_API_KEY=local"
+                     (format "ANTHROPIC_MODEL=%s" (or model "gemma-e4b")))
+             nil)
+           process-environment))
          (buf-name (format "*pa: %s%s*" mode (if model (concat " " model) ""))))
     (switch-to-buffer (eat-make buf-name a-min/pa-script))
     (message "pa → %s%s (buffer %s)"
@@ -155,6 +159,18 @@ Notes:
 ;; (macOS clipboard → base64) works without toggling to char mode.
 (with-eval-after-load 'eat
   (keymap-set eat-semi-char-mode-map "C-v" #'eat-self-input))
+
+;; Batch eat redraws so TUIs like Claude Code (60 fps full-viewport redraws)
+;; don't trigger Emacs redisplay per output chunk. Pairs with
+;; CLAUDE_CODE_NO_FLICKER=1 set in `a-min/pa'. Keep scrollback bounded —
+;; unbounded + Claude Code = OOM. See memory/feedback_eat_flicker_fix.md.
+(with-eval-after-load 'eat
+  (setq eat-term-scrollback-size 131072)
+  (add-hook 'eat-mode-hook
+            (lambda ()
+              (setq-local eat-minimum-latency   0.033   ; ~30 fps floor
+                          eat-maximum-latency   0.100   ; 10 fps ceiling under load
+                          scroll-conservatively 101)))) ; no recenter-on-output
 
 (provide 'a-min-ai-coding)
 ;;; a-min-ai-coding.el ends here
