@@ -92,7 +92,58 @@
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ;;;
-;;;   4. pa — Claude Code REPL in eat (Emacs mirror of the shell `pa' function)
+;;;   4. pi-coding-agent — Emacs frontend for the pi CLI (Mario Zechner).
+;;;       Built from source: ~/Projects/pi-coding-agent (elisp) +
+;;;       ~/Projects/pi-mono/packages/coding-agent (CLI, npm link'd to PATH).
+;;;       Deps (transient, md-ts-mode, markdown-table-wrap) fetched by straight.
+;;;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+(use-package transient        :straight t)
+;; Explicit recipes: both packages live on MELPA but our local recipe clone
+;; (2026-01-25) predates their upstream addition. Pinning the GitHub repo
+;; avoids a `straight-pull-recipe-repositories' round-trip on every fresh
+;; checkout. Both are authored by dnouri (same hand as pi-coding-agent).
+(use-package md-ts-mode
+  :straight (md-ts-mode :type git :host github :repo "dnouri/md-ts-mode"))
+(use-package markdown-table-wrap
+  :straight (markdown-table-wrap :type git :host github :repo "dnouri/markdown-table-wrap"))
+
+;; Scope provider keys to pi's subprocess only — no bare `setenv'.
+;; `make-process' in pi-coding-agent--start-process inherits
+;; `process-environment' at call time, so an :around advice is all we need.
+;; Anthropic direct is the default (native prompt caching, no markup).
+;; OpenRouter covers non-Claude models on demand via --model openrouter/...
+(defun a-min/pi-coding-agent--inject-keys (orig &rest args)
+  "Inject provider API keys from ~/.authinfo.gpg into pi's subprocess env."
+  (let* ((anthropic  (a-min/authinfo-apikey "api.anthropic.com"))
+         (openrouter (a-min/authinfo-apikey "openrouter.ai"))
+         (process-environment
+          (append
+           (when anthropic  (list (concat "ANTHROPIC_API_KEY="  anthropic)))
+           (when openrouter (list (concat "OPENROUTER_API_KEY=" openrouter)))
+           process-environment)))
+    (apply orig args)))
+
+(use-package pi-coding-agent
+  :load-path "~/Projects/pi-coding-agent"
+  :commands (pi-coding-agent pi-coding-agent-toggle)
+  :init (defalias 'pi 'pi-coding-agent)
+  :bind (("C-c i i" . pi-coding-agent)
+         ("C-c i t" . pi-coding-agent-toggle))
+  :custom
+  (pi-coding-agent-input-window-height 10)
+  (pi-coding-agent-tool-preview-lines 10)
+  (pi-coding-agent-context-warning-threshold 70)
+  (pi-coding-agent-context-error-threshold 90)
+  (pi-coding-agent-visit-file-other-window t)
+  :config
+  (advice-add 'pi-coding-agent--start-process
+              :around #'a-min/pi-coding-agent--inject-keys))
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;
+;;;   5. pa — Claude Code REPL in eat (Emacs mirror of the shell `pa' function)
 ;;;
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
@@ -138,9 +189,11 @@ Notes:
          (default-directory (file-name-directory a-min/pa-script))
          (process-environment
           (append
-           ;; Flicker-free alt-screen + virtualized scrollback (Claude Code v2.1.89+).
-           ;; Pairs with the eat-mode-hook latency/scrollback settings below.
-           (list "CLAUDE_CODE_NO_FLICKER=1")
+           ;; NOTE: CLAUDE_CODE_NO_FLICKER removed 2026-04-22. Alt-screen mode
+           ;; broke region-copy of AI output (alt-screen cells aren't exposed
+           ;; as buffer text in eat) and the 33/100ms latency batching below
+           ;; only delayed full-viewport repaints rather than coalescing them.
+           ;; Net: still flickered, couldn't copy. Reverted to eat defaults.
            (if (equal mode "local")
                (list (format "ANTHROPIC_BASE_URL=%s" a-min/pa-local-base-url)
                      "ANTHROPIC_API_KEY=local"
@@ -159,18 +212,6 @@ Notes:
 ;; (macOS clipboard → base64) works without toggling to char mode.
 (with-eval-after-load 'eat
   (keymap-set eat-semi-char-mode-map "C-v" #'eat-self-input))
-
-;; Batch eat redraws so TUIs like Claude Code (60 fps full-viewport redraws)
-;; don't trigger Emacs redisplay per output chunk. Pairs with
-;; CLAUDE_CODE_NO_FLICKER=1 set in `a-min/pa'. Keep scrollback bounded —
-;; unbounded + Claude Code = OOM. See memory/feedback_eat_flicker_fix.md.
-(with-eval-after-load 'eat
-  (setq eat-term-scrollback-size 131072)
-  (add-hook 'eat-mode-hook
-            (lambda ()
-              (setq-local eat-minimum-latency   0.033   ; ~30 fps floor
-                          eat-maximum-latency   0.100   ; 10 fps ceiling under load
-                          scroll-conservatively 101)))) ; no recenter-on-output
 
 (provide 'a-min-ai-coding)
 ;;; a-min-ai-coding.el ends here
