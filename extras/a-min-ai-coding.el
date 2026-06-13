@@ -115,13 +115,18 @@
 ;; Anthropic direct is the default (native prompt caching, no markup).
 ;; OpenRouter covers non-Claude models on demand via --model openrouter/...
 (defun a-min/pi-coding-agent--inject-keys (orig &rest args)
-  "Inject provider API keys from ~/.authinfo.gpg into pi's subprocess env."
-  (let* ((anthropic  (a-min/authinfo-apikey "api.anthropic.com"))
-         (openrouter (a-min/authinfo-apikey "openrouter.ai"))
+  "Inject provider API keys from ~/.authinfo.gpg into pi's subprocess env.
+GRACE_API_KEY is a placeholder — vLLM on grace :8100 ignores auth, but
+pi's provider registration requires the env var to exist."
+  (let* ((anthropic    (a-min/authinfo-apikey "api.anthropic.com"))
+         (openrouter   (a-min/authinfo-apikey "openrouter.ai"))
+         (wangfu-omlx  (a-min/authinfo-apikey "mcp.omlx"))
          (process-environment
           (append
-           (when anthropic  (list (concat "ANTHROPIC_API_KEY="  anthropic)))
-           (when openrouter (list (concat "OPENROUTER_API_KEY=" openrouter)))
+           (when anthropic   (list (concat "ANTHROPIC_API_KEY="  anthropic)))
+           (when openrouter  (list (concat "OPENROUTER_API_KEY=" openrouter)))
+           (when wangfu-omlx (list (concat "WANGFU_OMLX_KEY="    wangfu-omlx)))
+           (list "GRACE_API_KEY=local")
            process-environment)))
     (apply orig args)))
 
